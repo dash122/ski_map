@@ -335,6 +335,8 @@ kbd { font-family: var(--display); font-weight: 600; color: var(--snow); backgro
 /* Landscape phones are short: the lift speed sits top centre, under the speed readout, clear of the right-hand thumb buttons. */
 @media (pointer: coarse) and (orientation: landscape) { #rcol > #liftSpeed { position: fixed; top: calc(84px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); } }
 </style>
+<!-- Interface polish (home, HUD, trail map, pause) lives in its own sheet, after the page's base styles. -->
+<link rel="stylesheet" href="src/ui.css">
 
 <canvas id="gl"></canvas>
 
@@ -342,6 +344,9 @@ kbd { font-family: var(--display); font-weight: 600; color: var(--snow); backgro
   <div class="sheet">
     <header><h1>選擇雪場</h1><p class="kick">Choose a resort</p>
       <p class="lede">挑選裝備與雪場開始滑行。每座雪場的最高速度與滑行次數各自保存在本機。</p></header>
+    <button class="go continue" id="homeContinue" type="button" hidden></button>
+    <details class="setup" id="homeSetup">
+    <summary><span class="setup-title">裝備與畫質 <small>Kit &amp; graphics</small></span><span class="setup-sum" id="homeSetupSum"></span></summary>
     <h2>裝備 <span>Kit</span></h2>
     <div class="kits" id="homeKits" role="radiogroup" aria-label="滑雪者裝備"></div>
     <div class="stance" id="homeStance" role="radiogroup" aria-label="站姿">
@@ -350,6 +355,7 @@ kbd { font-family: var(--display); font-weight: 600; color: var(--snow); backgro
     <h2>畫質 <span>Graphics</span></h2>
     <div class="stance gfx" id="homeGfx" role="radiogroup" aria-label="畫質"><button type="button" role="radio" data-g="auto">自動 <small>Auto</small></button><button type="button" role="radio" data-g="low">低 <small>Low</small></button><button type="button" role="radio" data-g="medium">均衡 <small>Balanced</small></button><button type="button" role="radio" data-g="high">高 <small>High</small></button><button type="button" role="radio" data-g="ultra">極致 <small>Ultra</small></button></div>
     <p class="gfx-hint">「自動」在手機上使用「均衡」（保留抗鋸齒），電腦上使用「高」。舊手機若不流暢請選「低」。</p>
+    </details>
     <h2>雪場 <span>Resorts</span></h2>
     <div class="resorts" id="homeResorts"></div>
   </div>
@@ -373,6 +379,7 @@ kbd { font-family: var(--display); font-weight: 600; color: var(--snow); backgro
   <div class="stat"><div class="v" id="vert">0</div><div class="l">垂直落差 m</div></div>
   <div class="stat"><div class="v" id="top">0</div><div class="l">最高速度 km/h</div></div>
 </div>
+<button class="hud btn" id="keysToggle" type="button" aria-expanded="true" aria-controls="keys"><kbd>H</kbd> 操作說明</button>
 <div class="hud panel" id="keys">
   <kbd>A</kbd><kbd>D</kbd> 轉彎 · <kbd>W</kbd> 壓低／平地滑行 · <kbd>S</kbd> 煞車<br>
   <kbd>Space</kbd> 跳躍（A/D 旋轉）· <kbd>C</kbd> 鏡頭 · <kbd>G</kbd> 切換站姿<br>
@@ -411,6 +418,9 @@ kbd { font-family: var(--display); font-weight: 600; color: var(--snow); backgro
     <h2 class="pause-sub">畫質 <span>Graphics</span></h2>
     <div class="stance gfx" id="pauseGfx" role="radiogroup" aria-label="畫質"><button type="button" role="radio" data-g="auto">自動 <small>Auto</small></button><button type="button" role="radio" data-g="low">低 <small>Low</small></button><button type="button" role="radio" data-g="medium">均衡 <small>Balanced</small></button><button type="button" role="radio" data-g="high">高 <small>High</small></button><button type="button" role="radio" data-g="ultra">極致 <small>Ultra</small></button></div>
     <button class="btn" id="pGfxApply" type="button" hidden>重新載入以套用畫質</button>
+    <h2 class="pause-sub">音效 <span>Sound</span></h2>
+    <div class="stance" id="pauseSound" role="radiogroup" aria-label="音效"><button type="button" role="radio" data-m="0">開 <small>On</small></button><button type="button" role="radio" data-m="1">靜音 <small>Mute</small></button></div>
+    <details class="pause-help" id="pauseHelp"><summary>操作說明 <span>Controls</span></summary></details>
   </div>
 </div>
 
@@ -446,11 +456,13 @@ kbd { font-family: var(--display); font-weight: 600; color: var(--snow); backgro
       <div class="me" id="me"></div>
     </div></div>
     <div class="destination-lists">
+      <input id="mapSearch" type="search" placeholder="搜尋雪道或纜車" aria-label="搜尋雪道或纜車" autocomplete="off" enterkeyhint="search">
+      <p class="search-empty" id="mapSearchEmpty" hidden>找不到符合的雪道或纜車</p>
       <details class="lift-list" name="map-destinations"><summary>雪道入口 <span id="trailCount"></span></summary><p class="trail-note">選擇雪道，從上方入口面向下坡出發。藍色「起」標記為入口。沿線標示為地圖推算的虛擬導引。</p><div class="lift-list-items" id="trailListItems"></div></details>
       <details class="lift-list" name="map-destinations"><summary>纜車列表 <span id="liftCount"></span></summary><div class="lift-list-items" id="liftListItems"></div></details>
     </div>
-    <div class="cap">拖曳移動地圖 · 雪道入口：從起點出發 · 點選纜車標記直達入口 · 紅色：吊艙　黑色：吊椅</div>
-    <div class="zoom"><div class="zoom-head"><span>縮放</span><output id="zoomValue" for="zoomSlider">1×</output></div><input id="zoomSlider" type="range" min="1" max="12" step="0.25" value="1" aria-label="地圖縮放倍率"><div class="zoom-actions"><button class="btn" id="zoomIn" aria-label="放大地圖" title="放大地圖">+</button><button class="btn" id="zoomOut" aria-label="縮小地圖" title="縮小地圖">−</button></div></div>
+    <div class="cap"><span class="legend"><i class="lg gondola">艙</i>吊艙</span><span class="legend"><i class="lg chair">椅</i>吊椅</span><span class="legend"><i class="lg start">起</i>雪道入口</span><span class="hint">點選標記直達 · 拖曳移動 · 雙指或滾輪縮放</span></div>
+    <div class="zoom"><div class="zoom-head"><span>縮放</span><output id="zoomValue" for="zoomSlider">1×</output></div><input id="zoomSlider" type="range" min="1" max="12" step="0.25" value="1" aria-label="地圖縮放倍率"><div class="zoom-actions"><button class="btn" id="zoomIn" aria-label="放大地圖" title="放大地圖">+</button><button class="btn" id="zoomOut" aria-label="縮小地圖" title="縮小地圖">−</button><button class="btn" id="mapMe" aria-label="回到我的位置" title="回到我的位置">◎</button></div></div>
     <div class="scale-bar" id="scaleBar"><span id="scaleLabel"></span><div class="scale-line" id="scaleLine"></div></div>
     <button class="btn close" id="mapClose">關閉</button>
   </div>
@@ -477,6 +489,7 @@ import { currentResort } from './src/resorts.js';
 import { RIDERS, pref, record, saveRecord } from './src/riders.js';
 import { chooseResort } from './src/home.js';
 import { createLoading } from './src/loading.js';
+import './src/ui.js';
 import { createLiftLighting } from './src/lift-lighting.js';
 import { createBaseLandmarks, namePoiBuildings, baseLandmarkProfile, liftEnds, terminalRelation, insidePolygon } from './src/base-landmarks.js';
 
@@ -491,7 +504,8 @@ document.getElementById('zone').textContent = RESORT.mountain;
 document.querySelector('#intro h1').textContent = RESORT.title;
 document.querySelector('#intro .sub').textContent = RESORT.sub;
 document.getElementById('homeLink').addEventListener('click', () => location.assign(location.pathname));
-document.getElementById('brand').addEventListener('click', () => { if (confirm('返回主頁選擇雪場？')) location.assign(location.pathname); });
+// The resort badge opens the pause menu, which holds "back to the home screen" without a blocking dialog.
+document.getElementById('brand').addEventListener('click', () => document.getElementById('tPause').click());
 
 // ---------- Terrain data ----------
 const meta = await (await load.fetch(DATA + 'dem.json', '下載海拔資料', 30)).json();
@@ -3160,28 +3174,51 @@ drawMap(miniBase, { routes: false });
 const mapEl = document.getElementById('map'), labelsEl = document.getElementById('labels'), meEl = document.getElementById('me');
 const mapViewport = document.getElementById('mapViewport'), mapContent = document.getElementById('mapContent');
 let mapScale = 1, mapX = 0, mapY = 0, mapDragged = false;
+// The map keeps its own aspect inside a viewport of any shape (full screen on phones): scale 1 fits it
+// whole ("contain"); `mapCover` is the zoom at which it fills the viewport, the phone's opening zoom.
+function mapBox() {
+  const w = mapViewport.clientWidth, h = mapViewport.clientHeight, a = big.width / big.height;
+  return w / h > a ? { w, h, cw: h * a, ch: h } : { w, h, cw: w, ch: w / a };
+}
+const mapCover = () => { const { w, h, cw, ch } = mapBox(); return Math.min(12, Math.max(w / cw, h / ch)); };
+const clampAxis = (pos, view, size) => size <= view ? (view - size) / 2 : Math.min(0, Math.max(view - size, pos));
+let labelBoxes = null;
 function applyMapTransform() {
-  const w = mapViewport.clientWidth, h = mapViewport.clientHeight;
-  mapX = Math.min(0, Math.max(w * (1 - mapScale), mapX));
-  mapY = Math.min(0, Math.max(h * (1 - mapScale), mapY));
+  const { w, h, cw, ch } = mapBox();
+  mapContent.style.width = `${cw}px`; mapContent.style.height = `${ch}px`;
+  mapX = clampAxis(mapX, w, cw * mapScale);
+  mapY = clampAxis(mapY, h, ch * mapScale);
   mapContent.style.transform = `translate(${mapX}px, ${mapY}px) scale(${mapScale})`;
   mapContent.style.setProperty('--map-scale', mapScale);
   // Keep the overview readable; entrances hidden by a neighbour remain in the list.
   const occupied = [...document.querySelectorAll('#liftStops .lift-stop:not(.trail-start)')].map(el => ({
-    x: parseFloat(el.style.left) / 100 * w * mapScale,
-    y: parseFloat(el.style.top) / 100 * h * mapScale,
+    x: parseFloat(el.style.left) / 100 * cw * mapScale,
+    y: parseFloat(el.style.top) / 100 * ch * mapScale,
   }));
+  const markers = occupied.slice();
   for (const el of document.querySelectorAll('#liftStops .trail-start')) {
-    const x = parseFloat(el.style.left) / 100 * w * mapScale;
-    const y = parseFloat(el.style.top) / 100 * h * mapScale;
+    const x = parseFloat(el.style.left) / 100 * cw * mapScale;
+    const y = parseFloat(el.style.top) / 100 * ch * mapScale;
     el.hidden = occupied.some(p => Math.abs(p.x - x) < 34 && Math.abs(p.y - y) < 34);
     if (!el.hidden) occupied.push({ x, y });
   }
+  // Place and building names give way to each other (in priority order: peak, resorts, villages, buildings)
+  // and village and building names also give way to lift markers, so nothing is printed over anything else.
+  const labels = [...labelsEl.children];
+  if (!labelBoxes || labelBoxes.some(b => !b.w)) labelBoxes = labels.map(el => ({ w: el.offsetWidth, h: el.offsetHeight, minor: /place|bldg/.test(el.className) }));
+  const placed = [];
+  labels.forEach((el, i) => {
+    const b = labelBoxes[i], x = parseFloat(el.style.left) / 100 * cw * mapScale, y = parseFloat(el.style.top) / 100 * ch * mapScale;
+    const hit = placed.some(p => Math.abs(p.x - x) < (p.w + b.w) / 2 + 4 && Math.abs(p.y - y) < (p.h + b.h) / 2 + 2) ||
+      (b.minor && markers.some(p => Math.abs(p.x - x) < b.w / 2 + 14 && Math.abs(p.y - y) < b.h / 2 + 14));
+    el.style.visibility = hit ? 'hidden' : '';
+    if (!hit) placed.push({ x, y, w: b.w, h: b.h });
+  });
   document.getElementById('zoomIn').disabled = mapScale >= 12;
   document.getElementById('zoomOut').disabled = mapScale <= 1;
   document.getElementById('zoomSlider').value = mapScale;
   document.getElementById('zoomValue').textContent = `${Number(mapScale.toFixed(2))}×`;
-  const metresPerPixel = WIDTH / (w * mapScale);
+  const metresPerPixel = WIDTH / (cw * mapScale);
   const target = metresPerPixel * 85, power = 10 ** Math.floor(Math.log10(target));
   const distance = [5, 2, 1].map(n => n * power).find(n => n <= target) || power;
   document.getElementById('scaleLabel').textContent = distance >= 1000 ? `${distance / 1000} 公里` : `${distance} 公尺`;
@@ -3303,7 +3340,8 @@ for (const route of [...TRAIL_ROUTES].sort((a, b) => a.name.localeCompare(b.name
   marker.addEventListener('click', e => { e.stopPropagation(); if (!mapDragged) startTrail(route); });
   document.getElementById('liftStops').appendChild(marker);
   const item = document.createElement('button'); item.type = 'button';
-  item.textContent = label; item.addEventListener('click', () => startTrail(route));
+  item.innerHTML = `<i class="dot" style="background:${diffOf(route.diff).color}"></i>`; item.append(label);
+  item.addEventListener('click', () => startTrail(route));
   document.getElementById('trailListItems').appendChild(item);
 }
 function addLiftDestination(point, name, kind, markerClass, symbol, spot) {
@@ -3321,7 +3359,7 @@ function addLiftDestination(point, name, kind, markerClass, symbol, spot) {
   });
   document.getElementById('liftStops').appendChild(button);
   const item = document.createElement('button');
-  item.type = 'button'; item.textContent = `${kind} · ${name}`;
+  item.type = 'button'; item.innerHTML = `<i class="dot ${markerClass}"></i>`; item.append(`${kind} · ${name}`);
   item.addEventListener('click', () => travelToStation(point, name, spot));
   document.getElementById('liftListItems').appendChild(item);
 }
@@ -3333,10 +3371,25 @@ for (const L of passengerLifts) {
     () => liftExits.baseSpot(L, `${name} 入口`));
   if (L === hanazonoMid && midPoint) addLiftDestination(midPoint, `${name} 中間站`, '中間站', 'gondola', '中', () => liftExits.exitSpot(L, midPoint, `${name} 中間站`));
 }
+// Pan (and optionally zoom) so a map fraction sits in the middle of the viewport.
+function centerMap(u, v, scale = mapScale) {
+  const { w, h, cw, ch } = mapBox();
+  mapScale = Math.min(12, Math.max(1, scale));
+  mapX = w / 2 - u * cw * mapScale; mapY = h / 2 - v * ch * mapScale;
+  applyMapTransform();
+}
+let mapOpened = false;
 function toggleMap(show = mapEl.hidden) {
   mapEl.hidden = !show;
-  if (show) { const { u, v } = frac(S.p.x, S.p.z); meEl.style.left = `${u * 100}%`; meEl.style.top = `${v * 100}%`; applyMapTransform(); }
+  if (show) {
+    const { u, v } = frac(S.p.x, S.p.z); meEl.style.left = `${u * 100}%`; meEl.style.top = `${v * 100}%`;
+    // The map opens on where you are; the first time at the zoom that fills the screen.
+    centerMap(u, v, mapOpened ? Math.max(mapScale, mapCover()) : mapCover());
+    mapOpened = true;
+  }
 }
+document.getElementById('mapMe').addEventListener('click', () => { const { u, v } = frac(S.p.x, S.p.z); centerMap(u, v, Math.max(mapScale, mapCover() * 1.5)); });
+addEventListener('resize', () => { if (!mapEl.hidden) applyMapTransform(); });
 big.addEventListener('click', e => {
   if (mapDragged) return;
   const r = big.getBoundingClientRect();
@@ -3528,7 +3581,7 @@ function updateHud(dt) {
 }
 
 // ---------- Wind audio (starts on Drop in) ----------
-let audio = null;
+let audio = null, soundMuted = pref.get('muted') === '1';
 // iOS plays Web Audio in the "ambient" session, which the ring/silent switch mutes on the
 // speaker (headphones bypass it). Ask for the "playback" session instead; older iOS without
 // navigator.audioSession gets the same routing while a looping silent <audio> element plays.
@@ -3563,7 +3616,7 @@ function startAudio() {
 function updateAudio() {
   if (!audio) return;
   const sp = S.v.length(), t = audio.ctx.currentTime;
-  audio.gain.gain.setTargetAtTime(Math.min(0.5, 0.04 + sp / 60 + weather.wind / 90), t, 0.1);
+  audio.gain.gain.setTargetAtTime(soundMuted ? 0 : Math.min(0.5, 0.04 + sp / 60 + weather.wind / 90), t, 0.1);
   audio.lp.frequency.setTargetAtTime(300 + sp * 45 + (S.air ? 400 : 0), t, 0.1);
 }
 
@@ -3639,6 +3692,13 @@ document.getElementById('pHome').addEventListener('click', () => { location.href
   const apply = document.getElementById('pGfxApply'), loaded = GFX.choice;
   bindGraphicsPicker(document.querySelectorAll('#pauseGfx button'), id => { apply.hidden = id === loaded; });
   apply.addEventListener('click', () => location.assign(`${location.pathname}?resort=${RESORT.id}`));
+}
+// Sound on / mute in the pause menu, remembered per browser.
+{
+  const buttons = document.querySelectorAll('#pauseSound button');
+  const sync = () => { for (const b of buttons) b.setAttribute('aria-checked', String((b.dataset.m === '1') === soundMuted)); };
+  for (const b of buttons) b.addEventListener('click', () => { soundMuted = b.dataset.m === '1'; pref.set('muted', soundMuted ? '1' : '0'); sync(); });
+  sync();
 }
 addEventListener('keydown', e => {
   if (e.repeat || !running) return;
