@@ -791,6 +791,8 @@ const courseShoulderM = lmask(m => {
 const forestM = lmask(m => { m.fill(A.forest); m.fill(A.scrub, 0.45); m.stroke(Ln.treerow, 8); });
 const openM = lmask(m => { m.fill(A.farm); m.fill(A.grass); m.fill(A.town, 0.85); m.fill(A.paved); m.fill(A.rock); m.fill(A.wetland, 0.6); m.fill(A.water); });
 const roadM = lmask(m => { for (const [k, w] of Object.entries(ROAD_W)) m.stroke(Ln[k], w); m.stroke(Ln.rail, 4, 0.8); m.fill(A.paved, 0.75); });
+// The same without forest tracks, which lie under snow all winter and are drawn as snow.
+const pavedM = lmask(m => { for (const [k, w] of Object.entries(ROAD_W)) if (k !== 'track') m.stroke(Ln[k], w); m.stroke(Ln.rail, 4, 0.8); m.fill(A.paved, 0.75); });
 const waterM = lmask(m => { m.fill(A.water); m.stroke(Ln.river, 12); m.stroke(Ln.stream, 3, 0.55); });
 // Ski area: OSM resort polygons where mapped, plus everything within reach of the runs and lifts
 // (pistes and lift lines grown by 90 m, then shrunk by 55 m, which fills the gaps between runs).
@@ -878,7 +880,7 @@ canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 const renderQuality = createRenderQuality({ range: GFX.ratio, pixelRatio: devicePixelRatio,
   apply: ratio => renderer.setPixelRatio(ratio) });
 renderer.setSize(innerWidth, innerHeight, false);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = THREE.NeutralToneMapping;   // keeps sunlit snow white and clothing colours true
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = { basic: THREE.BasicShadowMap, pcf: THREE.PCFShadowMap, soft: THREE.PCFSoftShadowMap }[GFX.shadows];
@@ -926,34 +928,13 @@ scene.fog = new THREE.FogExp2(FOG, 0.000055);
 // Keep distant mountains and the sky, but give nearby surfaces more depth precision.
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.8, 40000);
 
-// Sky dome with a winter gradient.
-const sky = new THREE.Mesh(new THREE.SphereGeometry(30000, 32, 16), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { top: { value: new THREE.Color(0x2f62a3) }, horizon: { value: FOG }, disc: { value: 1 }, cloud: { value: 0.2 }, night: { value: 0 }, sunDir: { value: new THREE.Vector3(-0.45, 0.42, 0.78).normalize() } },
-  vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: `uniform vec3 top, horizon, sunDir; uniform float disc, cloud, night; varying vec3 vP;
-    float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-      return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
-    void main(){
-      vec3 d = normalize(vP);
-      float h = clamp(d.y * 3.0, 0., 1.);
-      vec3 c = mix(horizon, top, pow(h, 0.7));
-      float s = max(dot(d, sunDir), 0.);
-      // High, thin winter cloud: streaky cirrus projected on a flat layer, fading into the horizon haze.
-      vec2 q = d.xz / (d.y + 0.1) * vec2(0.7, 1.8);
-      float cl = vn(q) * 0.55 + vn(q * 2.1 + 7.) * 0.3 + vn(q * 4.3 + 3.) * 0.15;
-      cl = smoothstep(0.55, 0.95, cl) * smoothstep(0.03, 0.25, d.y) * (0.2 + cloud * 1.4);
-      c = mix(c, vec3(0.96, 0.97, 1.0) + vec3(0.12, 0.08, 0.02) * pow(s, 6.), min(1., cl) * (1. - night));
-      c += vec3(1.0, 0.86, 0.66) * (pow(s, 8.) * 0.25 + smoothstep(0.9993, 0.9997, s) * 3.) * disc;
-      float stars = step(0.9985, h21(floor(d.xz / max(0.05, d.y) * 850.))) * smoothstep(0.05, 0.3, d.y);
-      c += vec3(stars * night * (1. - cloud) * 0.7);   // glow and disc
-      gl_FragColor = vec4(c, 1.);
-    }`,
-}));
+// Sky dome, and distance haze in the same colours (src/atmosphere.js).
+const { createSky, installHaze } = await import('./src/atmosphere.js');
+installHaze();   // before the first material compiles
+const sky = createSky(FOG);
 scene.add(sky);
 
-const ambient = new THREE.HemisphereLight(0xcfe3ff, 0xdfe6ee, 0.95); scene.add(ambient);
+const ambient = new THREE.HemisphereLight(0xb4d0fa, 0xdfe6ee, 0.95); scene.add(ambient);
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.9);
 const SUN_DIR = new THREE.Vector3(-0.45, 0.42, 0.78).normalize(); // low winter sun from the south-west
 sun.castShadow = true;
@@ -1012,7 +993,7 @@ await load.at(42, '建立地形網格');
     // Wind-scoured cliffs: dark brown-grey rock streaked with snow where it's steep enough not to hold it.
     const rock = THREE.MathUtils.smoothstep(1 - n.y, 0.3, 0.48) * (0.55 + 0.45 * vnoise(x / 6, z / 14));
     const lowTint = THREE.MathUtils.smoothstep(600 - h, 0, 500) * 0.03;   // valley snow slightly warmer
-    col.set([0.95 + lowTint - rock * 0.6, 0.965 + lowTint * 0.6 - rock * 0.62, 1.0 - rock * 0.63], k * 3);
+    col.set([0.96 + lowTint - rock * 0.6, 0.972 + lowTint * 0.6 - rock * 0.62, 1.0 - rock * 0.63], k * 3);
   }
   const idx = new Uint32Array((MX - 1) * (MZ - 1) * 6);
   let p = 0;
@@ -1029,7 +1010,7 @@ await load.at(42, '建立地形網格');
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: grainTexture(), normalMap: snowNormalTexture(), normalScale: new THREE.Vector2(0.22, 0.22), roughness: 0.78, metalness: 0 });
   // Land texture: R tree cover, G roads and car parks, B water, A ski area.
   const land = new Uint8Array(LW * LH * 4);
-  for (let k = 0; k < LW * LH; k++) { land[k * 4] = DEN[k]; land[k * 4 + 1] = roadM[k]; land[k * 4 + 2] = waterM[k]; land[k * 4 + 3] = skiM[k]; }
+  for (let k = 0; k < LW * LH; k++) { land[k * 4] = DEN[k]; land[k * 4 + 1] = pavedM[k]; land[k * 4 + 2] = waterM[k]; land[k * 4 + 3] = skiM[k]; }
   const landTex = new THREE.DataTexture(land, LW, LH, THREE.RGBAFormat);
   landTex.magFilter = THREE.LinearFilter; landTex.minFilter = THREE.LinearMipmapLinearFilter; landTex.generateMipmaps = true;
   landTex.anisotropy = 4; landTex.needsUpdate = true;
@@ -1045,6 +1026,7 @@ await load.at(42, '建立地形網格');
       uniform vec4 extent; uniform vec2 treeFar;
       varying vec2 vWXZ; varying vec3 vWN;
       float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float glintHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
         return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
       ` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
@@ -1059,21 +1041,32 @@ await load.at(42, '建立地形網格');
         // Attenuate subpixel grooves rather than letting them flicker as the camera moves.
         float grooveFade = 1. - smoothstep(0.6, 3.0, fwidth(groove));
         float cord = 1. - 0.035 * near * (0.5 + 0.5 * sin(groove) * grooveFade);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb * vec3(0.94, 0.96, 0.995) * cord, pm * 0.85);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb * vec3(0.97, 0.98, 0.985) * cord, pm * 0.85);
         // Off-piste: wind crust and sastrugi, a few percent of brightness at 3–30 m scales.
         float crust = vn(vWXZ / 3.) * 0.5 + vn(vWXZ / 11.) * 0.3 + vn(vWXZ / 29.) * 0.2;
         diffuseColor.rgb *= mix(0.95 + 0.07 * crust, 1., pm);
         // Woods: shaded snow under the trees up close; beyond the tree draw distance, the canopy itself:
         // grey-brown bare birch with patches of dark fir.
         float fir = smoothstep(${(0.45 - FLORA.firBias).toFixed(2)}, ${(0.7 - FLORA.firBias).toFixed(2)}, vn(vWXZ / 140.) * 0.7 + vn(vWXZ / 37.) * 0.3);
-        vec3 canopy = mix(vec3(0.43, 0.39, 0.38), vec3(0.17, 0.24, 0.21), fir) * (0.85 + 0.3 * vn(vWXZ / 9.));
+        vec3 canopy = mix(vec3(0.37, 0.355, 0.36), vec3(0.15, 0.2, 0.19), fir) * (0.85 + 0.3 * vn(vWXZ / 9.));
         float far = smoothstep(treeFar.x, treeFar.y, dist);
-        diffuseColor.rgb *= 1. - land.r * (1. - far) * 0.12;
+        diffuseColor.rgb *= 1. - land.r * (1. - far) * vec3(0.24, 0.2, 0.15);
         diffuseColor.rgb = mix(diffuseColor.rgb, canopy, land.r * far * 0.8);
         // Ploughed roads: grey compacted snow with darker wheel tracks; rivers run open and dark.
         vec3 road = vec3(0.56, 0.56, 0.58) * (0.9 + 0.15 * vn(vWXZ / 2.5));
         diffuseColor.rgb = mix(diffuseColor.rgb, road, smoothstep(0.15, 0.7, land.g) * 0.85);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.07, 0.1, 0.12), smoothstep(0.25, 0.75, land.b));`)
+      // Relief: wind-worked snow off the runs, and shallow machine-cut grooves on them that catch a low sun.
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * mix(1.5, 0.45, pm);') + `
+        normal = normalize(normal + (viewMatrix * vec4(-fl.y, 0., fl.x, 0.)).xyz * cos(groove) * grooveFade * near * pm * 0.1);`)
+      // Ice crystals: a few facets flash as the eye moves. Cells keep roughly pixel size, and only sunlit snow sparkles.
+      .replace('#include <opaque_fragment>', `
+        float glintSize = max(0.008, exp2(ceil(log2(max(1e-4, dist * 0.0009)))));
+        vec2 glintCell = floor(vWXZ / glintSize);
+        float facet = glintHash(glintCell), tilt = glintHash(glintCell + 71.);
+        float glint = step(0.988, facet) * pow(0.5 + 0.5 * sin(tilt * 40. + dot(normalize(vViewPosition).xy, vec2(63., 81.)) + dist * 1.5), 14.);
+        outgoingLight += reflectedLight.directDiffuse * glint * 2.5 * (1. - smoothstep(15., 60., dist)) * (1. - smoothstep(0.1, 0.4, land.g + land.b));
+        #include <opaque_fragment>`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.25, smoothstep(0.4, 0.8, land.b));`);
   };
@@ -1096,9 +1089,10 @@ try {
     pos.set([x, h, z], k * 3);
     const sea = fr[k] === 0;
     // Hokkaido in winter: snowfields, darker forested mid-slopes, open sea to the north-west.
-    const forest = !sea && h > 120 && h < 1100 ? 0.12 * THREE.MathUtils.smoothstep(vnoise(i / 6, j / 6), 0.35, 0.7) : 0;
+    // Woods run up to the treeline, broken by fields and clearings, so the range carries on from the detailed terrain.
+    const forest = sea ? 0 : THREE.MathUtils.smoothstep(vnoise(i / 6, j / 6) * 0.65 + vnoise(i / 1.7, j / 1.7) * 0.35, 0.3, 0.62) * THREE.MathUtils.smoothstep(h, 60, 260) * (1 - THREE.MathUtils.smoothstep(h, FLORA.treeline - 250, FLORA.treeline + 150));
     if (sea) col.set([0.19, 0.27, 0.36], k * 3);
-    else col.set([0.94 - forest * 2.2, 0.955 - forest * 1.8, 0.99 - forest * 1.6], k * 3);
+    else col.set([0.94 - forest * 0.46, 0.955 - forest * 0.45, 0.98 - forest * 0.44], k * 3);
   }
   // Low skips every other horizon vertex: it sits kilometres away, so the detail is barely visible.
   const FS = GFX.horizonStep, idx = new Uint32Array(Math.ceil((fgx - 1) / FS) * Math.ceil((fgy - 1) / FS) * 6);
@@ -1219,141 +1213,59 @@ function merge(parts) {
 // Conifers by region. Sakhalin fir (Hokkaido): open, asymmetric whorls. Maries fir (Tohoku): the same habit, a
 // little bluer and fuller. Japanese cedar (Niigata): a tall narrow spire with bronze winter foliage. Douglas fir
 // and western hemlock (coastal BC): very tall and narrow with drooping boughs. Norway spruce (Alps): a dark narrow
-// cone with hanging branches. Both LODs keep the branch arrangement and patchy snow silhouette.
+// cone with hanging branches. Near trees are built from boughs; distant ones are two crossed pictures of that same tree.
 const CONIFERS = {
   sakhalin: { h: 8.8, len: 2.05, taper: 0.8, droop: -0.12, tiers: 9, trunk: 0x514943, needles: [0x303d38, 0x394540, 0x424c46] },
   maries: { h: 9.4, len: 2.2, taper: 0.85, droop: -0.1, tiers: 10, trunk: 0x4d4540, needles: [0x2c3b3c, 0x344344, 0x3c4a49] },
-  sugi: { h: 12, len: 1.25, taper: 1.05, droop: 0.06, tiers: 12, trunk: 0x6b4a3a, needles: [0x3f4a2c, 0x48522f, 0x525a35] },
+  sugi: { h: 12, len: 1.25, taper: 1.05, droop: 0.06, tiers: 12, trunk: 0x5a4a40, needles: [0x3b4334, 0x454b38, 0x4f523e] },
   douglas: { h: 14, len: 1.95, taper: 1.1, droop: -0.32, tiers: 12, trunk: 0x5a4436, needles: [0x21322b, 0x293a32, 0x30423a] },
   spruce: { h: 13, len: 1.8, taper: 1.0, droop: -0.38, tiers: 12, trunk: 0x5b4a40, needles: [0x1d3124, 0x25372a, 0x2c4031] },
 };
-function winterFirGeometry(distant = false, sp = CONIFERS[FLORA.conifers] || CONIFERS.sakhalin) {
-  const parts = [coloredGeo(new THREE.CylinderGeometry(0.045, 0.17 * sp.h / 8.8, sp.h, 5)
-    .translate(0, sp.h / 2, 0), sp.trunk)];
-  const tiers = distant ? Math.round(sp.tiers * 0.66) : sp.tiers, branches = distant ? 3 : 5, span = sp.h * 0.77;
-  for (let tier = 0; tier < tiers; tier++) {
-    const t = tier / (tiers - 1), y = 1.2 + t * span;
-    for (let b = 0; b < branches; b++) {
-      const seed = hash2(tier * 17 + 3, b * 31 + 9);
-      const angle = b / branches * Math.PI * 2 + tier * 2.399 + seed * 0.45;
-      const length = (sp.len * Math.pow(1 - t, sp.taper) + 0.2) * (0.76 + seed * 0.38);
-      const radius = length * (distant ? 0.36 : 0.29);
-      const branch = (r, len, lift, color) => coloredGeo(
-        new THREE.ConeGeometry(r, len, distant ? 4 : 5)
-          .rotateZ(-Math.PI / 2).scale(1, 0.42, 1)
-          .rotateZ(sp.droop + seed * 0.14).translate(len * 0.46, lift, 0)
-          .rotateY(angle).translate(0, y + (seed - 0.5) * 0.34, 0), color);
-      parts.push(branch(radius, length, 0, sp.needles[b % 3]));
-      // Snow rests above selected boughs, leaving dark needles and gaps underneath.
-      if (seed > 0.24 || t > 0.7) parts.push(branch(radius * 0.76,
-        length * (0.72 + seed * 0.14), radius * 0.26, seed > 0.6 ? 0xdce5eb : 0xbccbd5));
-    }
-  }
-  parts.push(coloredGeo(new THREE.ConeGeometry(0.19, 1.15, 5)
-    .translate(0, sp.h - 0.35, 0), 0x9cafaf));
-  return merge(parts);
-}
-const firGeo = winterFirGeometry();
-const firFarGeo = winterFirGeometry(true);
-// Rime-crusted firs near the treeline ("snow monsters"): white lumps with a little green showing.
-const rimeGeo = FLORA.juhyo ? juhyoGeometry() : merge([
-  coloredGeo(new THREE.ConeGeometry(1.5, 5.5, 7).translate(0, 2.75, 0), 0xdbe3ea),
-  coloredGeo(new THREE.IcosahedronGeometry(1.3, 0).scale(1, 0.8, 1).translate(0.3, 1.6, 0.2), 0xf3f6f9),
-  coloredGeo(new THREE.IcosahedronGeometry(1.0, 0).scale(1, 0.9, 1).translate(-0.4, 3.0, -0.1), 0xeef3f7),
-  coloredGeo(new THREE.IcosahedronGeometry(0.7, 0).translate(0.1, 4.4, 0.2), 0xf6f9fb),
-  coloredGeo(new THREE.ConeGeometry(0.5, 1.0, 5).translate(0.9, 2.2, -0.6), 0x3a5244),
-]);
+const treeMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const { createConifer, coniferMaterial, broadleafAtlas, foliageTexture, unflipNormals, FOLIAGE } = await import('./src/tree-textures.js');
+const conifer = createConifer(CONIFERS[FLORA.conifers] || CONIFERS.sakhalin, GFX.level === 'low' ? 256 : 512);
+const firGeo = conifer.near, firFarGeo = conifer.far;
+const firMat = coniferMaterial(conifer.image, Math.min(4, GFX.anisotropy));
+// Rime-crusted firs near the treeline: the same tree, stunted and stout, with every bough iced over.
+const rimedFir = !FLORA.juhyo && FLORA.rime ? createConifer({ h: 5.8, len: 1.75, taper: 0.75, droop: -0.3, tiers: 8, trunk: 0x8d8f90, needles: [0x6f7f80, 0x7d8c8e, 0x8d9b9e], rime: true }, GFX.level === 'low' ? 256 : 512) : null;
+const rimeGeo = FLORA.juhyo ? juhyoGeometry() : rimedFir?.near;
+const rimeMat = rimedFir ? coniferMaterial(rimedFir.image, Math.min(4, GFX.anisotropy)) : treeMat;
 // Zao's full-size juhyo are about 1,400 triangles each and stand in their thousands. Once one is under ~30 px
-// tall it swaps, like the firs, to the same stacked silhouette in coarse lumps without the shrimp tails and
-// boughs (140 triangles), which are a pixel or two at that size.
-const rimeFarGeo = FLORA.juhyo ? juhyoGeometry(true) : null;
+// tall it swaps, like the firs, to the same stacked silhouette in coarse lumps without the shrimp tails
+// (140 triangles), which are a pixel or two at that size.
+const rimeFarGeo = FLORA.juhyo ? juhyoGeometry(true) : rimedFir?.far;
 // Zao's juhyo: Maries firs buried in rime and snow until they stand as white figures 4–9 m tall. A lumpy column
-// leaning a little downwind, its windward (west, -x) face built out in flat "shrimp tail" crusts, the odd dark
-// bough showing on the lee side. Placed with the windward face to the north-west winter monsoon.
+// leaning a little downwind, its windward (west, -x) face built out in flat "shrimp tail" crusts. Placed with the windward face to the north-west winter monsoon.
 function juhyoGeometry(distant = false) {
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const lump = (r, sx, sy, sz, x, y, z, color, rough = 0.18) => {
-    const g = new THREE.IcosahedronGeometry(r, distant ? 0 : 1), p = g.attributes.position;
+    const g = new THREE.IcosahedronGeometry(r, distant ? 0 : 1), p = g.attributes.position, normals = g.attributes.normal, nv = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) {
       const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i), k = 1 + (hash2(vx * 37 + x * 5, vy * 41 + vz * 29 + y * 3) - 0.5) * rough * 2;
       p.setXYZ(i, vx * k * sx + x, vy * k * sy + y, vz * k * sz + z);
+      normals.setXYZ(i, ...nv.set(vx / sx + (k - 1) * r * 2, vy / sy + (k - 1) * r * 2, vz / sz - (k - 1) * r * 2).normalize());   // rounded, knobbly snow rather than facets
     }
-    g.computeVertexNormals();
     return coloredGeo(g, color);
   };
   const parts = [lump(2.1, 1.1, 0.42, 1.1, 0.1, 0.35, 0, 0xe6edf3, 0.1)];   // drifted skirt
   const tiers = [[1.75, 1.2], [1.55, 2.3], [1.3, 3.35], [1.0, 4.35], [0.7, 5.25], [0.42, 5.95]];
   tiers.forEach(([r, y], i) => {
     const lean = y * 0.07;
-    parts.push(lump(r, 1, 0.78, 1, lean + (rnd() - 0.5) * 0.3, y, (rnd() - 0.5) * 0.3, i % 2 ? 0xf2f6f9 : 0xe9eff4));
+    parts.push(lump(r, 1, 1.15, 1, lean + (rnd() - 0.5) * 0.3, y, (rnd() - 0.5) * 0.3, i % 2 ? 0xf2f6f9 : 0xe9eff4, 0.3));
     // Shrimp tails: flat rime plates grown into the wind.
     if (i < 5 && !distant) for (const dz of [-0.55, 0.45]) parts.push(lump(r * 0.55, 1.5, 0.32, 0.9, lean - r * 0.85, y + (rnd() - 0.5) * 0.4, dz * r, 0xdfe7ee, 0.25));
-    // A bough showing through on the lee side.
-    if (i > 0 && i < 4 && rnd() < 0.8 && !distant) parts.push(coloredGeo(new THREE.ConeGeometry(0.32, 0.8, 5).rotateZ(-1.2).translate(lean + r * 0.8, y - 0.25, (rnd() - 0.5) * r), 0x34493d));
   });
   return merge(parts);
 }
-// Bare deciduous trees as crossed cards: Erman's birch, Japanese white birch, larch, beech. One atlas, a column each.
-function treeAtlas() {
-  const W = 128, Hh = 256, R = GFX.level === 'low' ? 1 : 2, c = document.createElement('canvas'); c.width = W * 4 * R; c.height = Hh * R;
-  const g = c.getContext('2d');
-  g.scale(R, R);
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const branch = (x, y, len, ang, w, depth, col, twig) => {
-    const x2 = x + Math.cos(ang) * len, y2 = y - Math.sin(ang) * len;
-    g.strokeStyle = depth > 2 ? col : twig; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
-    if (depth > 4 && rnd() < 0.5) { g.fillStyle = 'rgba(245,248,251,0.9)'; g.fillRect(x2 - w, y2 - w * 0.8, w * 2, w * 0.8); }   // snow on the crooks
-    if (depth <= 0) return;
-    const n = depth > 3 ? 2 : 3;
-    for (let i = 0; i < n; i++) branch(x2, y2, len * (0.62 + rnd() * 0.2), ang + (rnd() - 0.5) * 1.5, Math.max(0.6, w * 0.65), depth - 1, col, twig);
-  };
-  // Crown haze first, so distant mips keep a purple-grey silhouette instead of vanishing.
-  const haze = (cx, cy, rx, ry, col) => { const gr = g.createRadialGradient(cx, cy, 0, cx, cy, 1); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.translate(cx, cy); g.scale(rx, ry); g.translate(-cx, -cy); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, 1, 0, Math.PI * 2); g.fill(); g.restore(); };
-  // 0: Erman's birch (dake-kanba): short crooked pale trunk splitting low into a broad twiggy crown.
-  g.save(); g.beginPath(); g.rect(0, 0, W, Hh); g.clip();
-  haze(64, 105, 56, 80, 'rgba(138,122,122,0.5)');
-  g.lineCap = 'round';
-  branch(64, 256, 60, Math.PI / 2 + 0.15, 7, 7, '#cfc6bc', '#5e4c4a');
-  branch(64, 220, 50, Math.PI / 2 - 0.5, 5, 6, '#c9bfb4', '#5e4c4a');
-  // 1: Japanese white birch (shirakaba): straight white trunk, narrow oval crown.
-  g.restore(); g.save(); g.beginPath(); g.rect(W, 0, W, Hh); g.clip();
-  haze(W + 64, 80, 34, 70, 'rgba(140,124,124,0.5)');
-  g.strokeStyle = '#ebe7e1'; g.lineWidth = 6; g.beginPath(); g.moveTo(W + 64, 256); g.lineTo(W + 64, 30); g.stroke();
-  for (let y = 250; y > 40; y -= 9) { g.fillStyle = '#2b2725'; g.fillRect(W + 61 + rnd() * 3, y, 3 + rnd() * 2, 1.5); }
-  for (let y = 160; y > 30; y -= 12) for (const s of [-1, 1]) branch(W + 64, y, 18 + rnd() * 14, Math.PI / 2 - s * (0.6 + rnd() * 0.4), 2, 4, '#d8d2cb', '#5a4846');
-  // 2: Japanese larch (karamatsu) plantation tree: conical, horizontal whorls of orange-brown twigs.
-  g.restore(); g.save(); g.beginPath(); g.rect(2 * W, 0, W, Hh); g.clip();
-  haze(2 * W + 64, 120, 30, 110, 'rgba(140,104,76,0.6)');
-  g.strokeStyle = '#5a4433'; g.lineWidth = 4; g.beginPath(); g.moveTo(2 * W + 64, 256); g.lineTo(2 * W + 64, 6); g.stroke();
-  for (let y = 230; y > 12; y -= 10) {
-    const r = (y - 6) / 250 * 46;
-    for (const s of [-1, 1]) branch(2 * W + 64, y, r * 0.55, Math.PI / 2 - s * (1.35 + rnd() * 0.2), 1.6, 2, '#5e4a3c', '#77604e');
-  }
-  // 3: beech (Japanese buna; red alder in BC): smooth grey trunk forking into a broad, rounded fan of fine twigs.
-  g.restore(); g.save(); g.beginPath(); g.rect(3 * W, 0, W, Hh); g.clip();
-  haze(3 * W + 64, 95, 58, 78, 'rgba(120,112,118,0.5)');
-  branch(3 * W + 64, 256, 78, Math.PI / 2, 8, 7, '#9a9894', '#4f4645');
-  branch(3 * W + 64, 190, 44, Math.PI / 2 + 0.55, 5, 6, '#9a9894', '#4f4645');
-  branch(3 * W + 64, 196, 44, Math.PI / 2 - 0.6, 5, 6, '#9a9894', '#4f4645');
-  g.restore();
-  // Inset each species into its own tile, leaving transparent gutters on all sides.
-  // This also clips branches that previously spilled into the neighbouring species.
-  const padded = document.createElement('canvas'); padded.width = c.width; padded.height = c.height;
-  const pg = padded.getContext('2d'), gutter = 8 * R;
-  for (let i = 0; i < 4; i++) pg.drawImage(c, i * W * R, 0, W * R, Hh * R,
-    i * W * R + gutter, gutter, W * R - 2 * gutter, Hh * R - 2 * gutter);
-  const t = new THREE.CanvasTexture(padded);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 1;
-  return t;
-}
+// Bare deciduous trees as crossed cards: Erman's birch, Japanese white birch, larch, beech (src/tree-textures.js).
 const cardGeo = (() => {
-  // Three crossed quads, base at y = 0, unit size. Normals point up so every card lights like the snow around it.
+  // Three crossed quads, base at y = 0, unit size. Normals point up and outwards, so a crown has a sunny and a shaded side.
   const pos = [], uv = [], nrm = [], idx = [];
   for (let i = 0; i < 3; i++) {
     const a = i * Math.PI / 3, cx = Math.cos(a) * 0.5, cz = Math.sin(a) * 0.5, o = pos.length / 3;
     pos.push(-cx, 0, -cz, cx, 0, cz, cx, 1, cz, -cx, 1, -cz);
     uv.push(0, 0, 1, 0, 1, 1, 0, 1);
-    for (let k = 0; k < 4; k++) nrm.push(0, 1, 0);
+    for (const side of [-1, 1, 1, -1]) nrm.push(cx * side, 0.85, cz * side);
     idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
   const g = new THREE.BufferGeometry();
@@ -1363,10 +1275,10 @@ const cardGeo = (() => {
   g.setIndex(idx);
   return g;
 })();
-const treeMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-const cardMat = new THREE.MeshLambertMaterial({ map: treeAtlas(), alphaTest: 0.35, side: THREE.DoubleSide, alphaToCoverage: true });
+const cardMat = new THREE.MeshLambertMaterial({ map: foliageTexture(broadleafAtlas(['low', 'medium'].includes(GFX.level) ? 256 : 512), 4, 1, 0.85), ...FOLIAGE });
 cardMat.onBeforeCompile = sh => {
-  sh.vertexShader = 'attribute float aVar;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = mix(vec2(0.0625, 0.03125), vec2(0.9375, 0.96875), vMapUv);\nvMapUv.x = (vMapUv.x + aVar) / 4.0;');
+  sh.vertexShader = 'attribute float aVar;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.x = (vMapUv.x + aVar) / 4.0;');
+  sh.fragmentShader = unflipNormals(sh);
 };
 cardMat.customProgramCacheKey = () => 'treecard';
 
@@ -1394,22 +1306,22 @@ function buildChunk(ci, cj, generated = null) {
   const C = { ci, cj, meshes: [], cx: x0 + TREE_CHUNK / 2, cz: z0 + TREE_CHUNK / 2 };
   const std = ([x, y, z, s, sy, rot]) => { ps.set(x, y, z); q.setFromAxisAngle(up, rot); sc.set(s, sy, s); };
   if (fir.length) {
-    C.firNear = inst(firGeo, treeMat, fir, std);
+    C.firNear = inst(firGeo, firMat, fir, std);
     const tint = new THREE.Color();
     fir.forEach((t, i) => {
       const variation = hash2(t[0] * 7, t[2] * 13);
       C.firNear.setColorAt(i, tint.setRGB(0.85 + variation * 0.15,
         0.87 + variation * 0.13, 0.89 + variation * 0.11));
     });
-    C.treeDetail = createTreeDetail(C.firNear, firFarGeo, GFX.level === 'ultra' ? 24 : 30);
+    C.treeDetail = createTreeDetail(C.firNear, firFarGeo, GFX.level === 'ultra' ? 70 : 90);
     C.firFar = C.treeDetail.far;
     scene.add(C.firFar); C.meshes.push(C.firNear, C.firFar);
   }
   if (rime.length) {
-    C.meshes.push(C.rime = inst(rimeGeo, treeMat, rime, std));
+    C.meshes.push(C.rime = inst(rimeGeo, rimeMat, rime, std));
     if (rimeFarGeo) {
       // A juhyo is a big soft blob, so the coarse one holds up to a larger size than a fir's far version.
-      C.rimeDetail = createTreeDetail(C.rime, rimeFarGeo, GFX.level === 'ultra' ? 36 : 55);
+      C.rimeDetail = createTreeDetail(C.rime, rimeFarGeo, FLORA.juhyo ? (GFX.level === 'ultra' ? 36 : 55) : (GFX.level === 'ultra' ? 70 : 90));
       scene.add(C.rimeDetail.far); C.meshes.push(C.rimeDetail.far);
     }
   }
@@ -1465,6 +1377,8 @@ function updateTrees(dt, budget = 2) {
     if (C.firNear) { C.treeDetail.update(camera, renderer.domElement.height); C.firNear.castShadow = d < 60; }
     if (C.card) C.card.castShadow = d < 60;
     if (C.rime) { C.rimeDetail?.update(camera, renderer.domElement.height); C.rime.castShadow = d < 60; }
+    // In a whiteout nothing past a few hundred metres shows, so don't draw it.
+    for (const m of C.meshes) m.visible = m.count > 0 && d < 2.4 / scene.fog.density;
   }
 }
 function nearFixed(x, z, pad = 0) {
@@ -1650,36 +1564,44 @@ LANDMARKS.push(...housedStations.landmarks);
 await load.at(72, '鋪設道路與路燈');
 // Narrow roads need geometry: the land mask is coarser than a village street.
 const roadSegments = [];
-const roadSurface = new THREE.MeshStandardMaterial({ color: 0x535861, roughness: 0.96, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-const vergeSurface = new THREE.MeshStandardMaterial({ color: 0xe0e8ed, roughness: 1 });
-function roadStrip(points, width, positions, lift) {
+const roadSurface = new THREE.MeshStandardMaterial({ map: roadTexture(), roughness: 0.92, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+function roadStrip(points, width, positions, uvs, lift) {
+  let along = 0;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1], b = points[i], length = Math.hypot(b.x - a.x, b.z - a.z);
     if (!length) continue;
     const nx = -(b.z - a.z) / length * width / 2, nz = (b.x - a.x) / length * width / 2;
     const steps = Math.ceil(length / 3);
     const p = (t, side) => { const x = a.x + (b.x - a.x) * t + nx * side, z = a.z + (b.z - a.z) * t + nz * side; return [x, height(x, z) + lift, z]; };
-    for (let j = 0; j < steps; j++) { const a0 = p(j / steps, -1), a1 = p(j / steps, 1), b0 = p((j + 1) / steps, -1), b1 = p((j + 1) / steps, 1); positions.push(...a0, ...a1, ...b0, ...a1, ...b1, ...b0); }
+    for (let j = 0; j < steps; j++) { const a0 = p(j / steps, -1), a1 = p(j / steps, 1), b0 = p((j + 1) / steps, -1), b1 = p((j + 1) / steps, 1); positions.push(...a0, ...a1, ...b0, ...a1, ...b1, ...b0);
+      const v0 = (along + length * j / steps) / 12, v1 = (along + length * (j + 1) / steps) / 12; uvs.push(0, v0, 1, v0, 0, v1, 1, v0, 1, v1, 0, v1); }
+    along += length;
   }
 }
-const asphalt = new Uint8Array(64 * 64 * 4);
-for (let i = 0; i < 64 * 64; i++) { const grain = 180 + ((Math.imul(i + 1, 2654435761) >>> 16) % 65); asphalt.set([grain, grain, grain, 255], i * 4); }
-const asphaltTexture = new THREE.DataTexture(asphalt, 64, 64); asphaltTexture.wrapS = asphaltTexture.wrapT = THREE.RepeatWrapping; asphaltTexture.needsUpdate = true; roadSurface.map = asphaltTexture;
-function addRoadMesh(positions, material) {
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  const uv = []; for (let i = 0; i < positions.length; i += 3) uv.push(positions[i] / 4, positions[i + 2] / 4);
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
-  const mesh = new THREE.Mesh(g, material); mesh.receiveShadow = true; scene.add(mesh);
+// A ploughed winter road, edge to edge: ragged snow banks, packed grey snow, and wheel tracks worn towards the asphalt.
+function roadTexture() {
+  const W = 128, L = 256, px = new Uint8Array(W * L * 4), wrap = (y, n) => ((y % n) + n) % n;
+  const noise = (x, y, s) => { const n = L / s, i = Math.floor(y / s), f = y / s - i; return vnoise(x / s, 7 + wrap(i, n)) * (1 - f) + vnoise(x / s, 7 + wrap(i + 1, n)) * f; };
+  for (let y = 0; y < L; y++) for (let x = 0; x < W; x++) {
+    const u = x / (W - 1), edge = Math.min(u, 1 - u) + (noise(x, y, 16) - 0.5) * 0.09, lane = Math.abs(Math.abs(u - 0.5) - 0.23);
+    const track = (1 - THREE.MathUtils.smoothstep(Math.abs(lane - 0.085), 0.015, 0.06)) * (0.5 + 0.7 * noise(x + 40, y, 32)), bank = 1 - THREE.MathUtils.smoothstep(edge, 0.06, 0.17);
+    const packed = 176 + noise(x, y, 8) * 26 + hash2(x, y) * 12, v = (packed + (126 - packed) * Math.min(1, track)) * (1 - bank) + 240 * bank;
+    px.set([v, v + 1, Math.min(255, v + 5), 255 * THREE.MathUtils.smoothstep(edge, 0, 0.07)], (y * W + x) * 4);
+  }
+  const t = new THREE.DataTexture(px, W, L); t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = GFX.anisotropy; t.needsUpdate = true;
+  return t;
 }
 for (const [kind, width] of Object.entries(ROAD_W)) {
-  const surface = [], verge = [];
+  if (kind === 'track') continue;   // snow-covered access routes: the terrain already draws the snow
+  const surface = [], uvs = [];
   for (const pts of Ln[kind] || []) {
-    roadStrip(pts, width + 2, verge, 0.08);
-    roadStrip(pts, width, surface, 0.13);
-    // Tracks are snow-covered access routes, not road boundaries.
-    if (kind !== 'track') for (let i = 1; i < pts.length; i++) roadSegments.push({ a: pts[i - 1], b: pts[i], radius: width / 2 + 0.8 });
+    roadStrip(pts, width + 2, surface, uvs, 0.13);
+    for (let i = 1; i < pts.length; i++) roadSegments.push({ a: pts[i - 1], b: pts[i], radius: width / 2 + 0.8 });
   }
-  addRoadMesh(verge, vergeSurface); addRoadMesh(surface, kind === 'track' ? vergeSurface : roadSurface);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(surface, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, roadSurface); mesh.receiveShadow = true; scene.add(mesh);
 }
 const { createRoadBarrier } = await import('./src/road-boundaries.js');
 const roadBarrier = createRoadBarrier(roadSegments);

@@ -9,13 +9,13 @@ import sharp from 'sharp';
 const VIEWS = {
   dynaland: { from: [136.8564, 35.9914], at: [136.8706, 35.9898, 980], cam: [25, 20] }, // Alpha Liner summit facing the DynaLand base
   niseko: { from: [140.6622, 42.8715], at: [140.811, 42.826, 1300] }, // Top of King #4 above the trees, overlooking Mt. Yotei
-  appi: { from: [140.9586, 39.9768], at: [141.0007, 39.8528, 1500] }, // Maemori summit slopes toward Mt. Iwate
+  appi: { from: [140.9586, 39.9768], at: [141.0007, 39.8528, 1500], cam: [25, 24] }, // Maemori summit slopes toward Mt. Iwate
   cypress: { from: [-123.1962, 49.4082], at: [-123.32, 49.43, 0], cam: [30, 30] }, // Top of the Sky Chair, looking west over Howe Sound
   chaserrugg: { from: [9.3128, 47.1565], at: [9.3127, 47.1930, 1300] }, // Below the Chäserrugg summit, down the north slopes to Unterwasser and the Säntis
   rusutsu: { from: [140.9238, 42.7116], at: [140.811, 42.826, 1100], cam: [30, 28] }, // Isola summit looking north-west to Mt. Yotei
-  teine: { from: [141.1935, 43.0770], at: [141.30, 43.16, 0] }, // Mt. Teine summit, looking down to Sapporo and Ishikari Bay
+  teine: { from: [141.1935, 43.0770], at: [141.30, 43.16, 0], cam: [25, 24] }, // Mt. Teine summit, looking down to Sapporo and Ishikari Bay
   zao: { from: [140.4300, 38.1548], at: [140.027, 38.549, 1500], cam: [25, 20] }, // Juhyo field below Mt. Jizo, over the Yamagata basin to Mt. Gassan
-  gala: { from: [138.7712, 36.9466], at: [138.7996, 36.9503, 350] }, // Steep upper slopes below the Coach summit, facing the station
+  gala: { from: [138.7712, 36.9466], at: [138.7996, 36.9503, 350], cam: [30, 34] }, // Steep upper slopes below the Coach summit, facing the station
 };
 const base = process.env.URL || 'http://localhost:4173/';
 const browser = await chromium.launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -36,6 +36,8 @@ for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(V
     const y = k.height(a.x, a.z);
     k.camera.position.set(a.x - ux * cam[0], y + cam[1], a.z - uz * cam[0]);
     k.camera.lookAt(b.x, at[2], b.z);
+    k.camera.updateMatrixWorld();
+    window.__sim.updateTrees(0, 99);   // near and distant trees for this camera, not the chase one
     k.renderer.render(k.scene, k.camera);
     return k.renderer.domElement.toDataURL('image/png'); // same task as the render, so the buffer is intact
   }, VIEWS[id]);
