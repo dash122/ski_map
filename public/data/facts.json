@@ -1,0 +1,326 @@
+{
+ "dynaland": {
+  "mapped": "2026-11-01",
+  "at": [
+   136.8487,
+   35.9975
+  ],
+  "base": 967,
+  "top": 1516,
+  "km": {
+   "easy": 11.7,
+   "mid": 10,
+   "hard": 6.5,
+   "total": 28.1
+  },
+  "flatShare": 0.013,
+  "longestFlat": {
+   "name": "ダイナミックコース",
+   "m": 240,
+   "level": "mid"
+  },
+  "longest": {
+   "name": "バンブーコース",
+   "m": 3012,
+   "drop": 363
+  },
+  "steepest": {
+   "name": "チャレンジツリーラン",
+   "deg": 34
+  },
+  "lifts": {
+   "total": 9,
+   "cabin": 1,
+   "chair": 8,
+   "drag": 0
+  }
+ },
+ "niseko": {
+  "mapped": "2026-11-01",
+  "at": [
+   140.6624,
+   42.8708
+  ],
+  "base": 258,
+  "top": 1179,
+  "km": {
+   "easy": 30.6,
+   "mid": 19.8,
+   "hard": 16.4,
+   "total": 66.8
+  },
+  "flatShare": 0.021,
+  "longestFlat": {
+   "name": "Holiday",
+   "m": 140,
+   "level": "easy"
+  },
+  "longest": {
+   "name": "Holiday",
+   "m": 3495,
+   "drop": 520
+  },
+  "steepest": {
+   "name": "Blueberry Fields",
+   "deg": 36
+  },
+  "lifts": {
+   "total": 28,
+   "cabin": 6,
+   "chair": 22,
+   "drag": 0
+  }
+ },
+ "appi": {
+  "mapped": "2026-11-01",
+  "at": [
+   140.9603,
+   39.9782
+  ],
+  "base": 628,
+  "top": 1268,
+  "km": {
+   "easy": 11.9,
+   "mid": 10.1,
+   "hard": 11.1,
+   "total": 33.1
+  },
+  "flatShare": 0.004,
+  "longestFlat": {
+   "name": "",
+   "m": 120,
+   "level": "easy"
+  },
+  "longest": {
+   "name": "Yamabato",
+   "m": 4133,
+   "drop": 638
+  },
+  "steepest": {
+   "name": "Second Sailer A",
+   "deg": 35
+  },
+  "lifts": {
+   "total": 8,
+   "cabin": 1,
+   "chair": 7,
+   "drag": 0
+  }
+ },
+ "gala": {
+  "mapped": "2026-11-01",
+  "at": [
+   138.7694,
+   36.9439
+  ],
+  "base": 354,
+  "top": 1180,
+  "km": {
+   "easy": 9.8,
+   "mid": 5.9,
+   "hard": 3.2,
+   "total": 18.9
+  },
+  "flatShare": 0.03,
+  "longestFlat": {
+   "name": "Grenoble",
+   "m": 190,
+   "level": "mid"
+  },
+  "longest": {
+   "name": "下山コース ファルコン",
+   "m": 2608,
+   "drop": 573
+  },
+  "steepest": {
+   "name": "",
+   "deg": 32
+  },
+  "lifts": {
+   "total": 11,
+   "cabin": 2,
+   "chair": 9,
+   "drag": 0
+  }
+ },
+ "rusutsu": {
+  "mapped": "2026-11-01",
+  "at": [
+   140.9234,
+   42.7102
+  ],
+  "base": 414,
+  "top": 987,
+  "km": {
+   "easy": 9.8,
+   "mid": 17.4,
+   "hard": 9.5,
+   "total": 36.7
+  },
+  "flatShare": 0.015,
+  "longestFlat": {
+   "name": "Rainbow",
+   "m": 233,
+   "level": "easy"
+  },
+  "longest": {
+   "name": "Isola Grand",
+   "m": 3000,
+   "drop": 536
+  },
+  "steepest": {
+   "name": "Super East",
+   "deg": 34
+  },
+  "lifts": {
+   "total": 18,
+   "cabin": 4,
+   "chair": 14,
+   "drag": 0
+  }
+ },
+ "teine": {
+  "mapped": "2026-11-01",
+  "at": [
+   141.1968,
+   43.0754
+  ],
+  "base": 338,
+  "top": 984,
+  "km": {
+   "easy": 8.3,
+   "mid": 2.7,
+   "hard": 2.9,
+   "total": 14
+  },
+  "flatShare": 0.03,
+  "longestFlat": {
+   "name": "Natural",
+   "m": 190,
+   "level": "easy"
+  },
+  "longest": {
+   "name": "Natural",
+   "m": 3542,
+   "drop": 404
+  },
+  "steepest": {
+   "name": "North Face",
+   "deg": 38
+  },
+  "lifts": {
+   "total": 10,
+   "cabin": 1,
+   "chair": 9,
+   "drag": 0
+  }
+ },
+ "zao": {
+  "mapped": "2026-11-01",
+  "at": [
+   140.4312,
+   38.1547
+  ],
+  "base": 795,
+  "top": 1664,
+  "km": {
+   "easy": 28.4,
+   "mid": 9.3,
+   "hard": 2.4,
+   "total": 40.1
+  },
+  "flatShare": 0.035,
+  "longestFlat": {
+   "name": "太平コース",
+   "m": 250,
+   "level": "easy"
+  },
+  "longest": {
+   "name": "太平コース",
+   "m": 1823,
+   "drop": 248
+  },
+  "steepest": {
+   "name": "",
+   "deg": 35
+  },
+  "lifts": {
+   "total": 34,
+   "cabin": 4,
+   "chair": 30,
+   "drag": 0
+  }
+ },
+ "cypress": {
+  "mapped": "2026-11-01",
+  "at": [
+   -123.1965,
+   49.4102
+  ],
+  "base": 830,
+  "top": 1428,
+  "km": {
+   "easy": 6.6,
+   "mid": 12.2,
+   "hard": 11.2,
+   "total": 30
+  },
+  "flatShare": 0.009,
+  "longestFlat": {
+   "name": "Howe Sound Crest Trail",
+   "m": 160,
+   "level": "easy"
+  },
+  "longest": {
+   "name": "Collins",
+   "m": 2189,
+   "drop": 350
+  },
+  "steepest": {
+   "name": "Top Gun",
+   "deg": 39
+  },
+  "lifts": {
+   "total": 6,
+   "cabin": 0,
+   "chair": 6,
+   "drag": 0
+  }
+ },
+ "chaserrugg": {
+  "mapped": "2026-11-01",
+  "at": [
+   9.3132,
+   47.155
+  ],
+  "base": 890,
+  "top": 2251,
+  "km": {
+   "easy": 11,
+   "mid": 37.2,
+   "hard": 4.5,
+   "total": 52.6
+  },
+  "flatShare": 0.028,
+  "longestFlat": {
+   "name": "",
+   "m": 180,
+   "level": "easy"
+  },
+  "longest": {
+   "name": "40",
+   "m": 2248,
+   "drop": 493
+  },
+  "steepest": {
+   "name": "Gamserrugg-Iltios;Chäserrugg Ostabfahrt",
+   "deg": 31
+  },
+  "lifts": {
+   "total": 12,
+   "cabin": 3,
+   "chair": 4,
+   "drag": 5
+  }
+ }
+}

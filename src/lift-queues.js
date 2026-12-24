@@ -10,7 +10,7 @@ const LANE_W = 1.6, SPACING = 1.85, POST_GAP = 2.4, ROPE_Y = 0.95, NET_H = 1.1;
 // Layout in a gate frame: x across the gate row, y back from the gates (riders walk toward -y).
 // toSU maps it to the terminal frame: s along the line (up is +), u across it (+ is the up-cable side).
 // Chairs queue straight behind the bottom terminal; gondolas beside the open side of the station hall.
-const HALL_SIDE = 7.9;     // just outside the gondola hall's pillars (index.html: hallW / 2 + 0.8)
+const HALL_SIDE = 7.9;     // just outside the gondola hall's pillars (ride.html: hallW / 2 + 0.8)
 export function planQueue({ gondola, occ }, isClear = () => true) {
   const most = gondola ? 6 : occ >= 6 ? 6 : occ >= 4 ? 5 : 3;
   const width = gondola ? 10 : occ >= 4 ? 9 : 7;

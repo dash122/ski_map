@@ -12,7 +12,7 @@ try {
   const errors = [];
   page.on('pageerror', error => { errors.push(error.message); console.error(error.message); });
   const base = process.env.URL || `http://127.0.0.1:${server.httpServer.address().port}/`;
-  await page.goto(`${base}?resort=niseko`);
+  await page.goto(`${base}ride.html?resort=niseko`);
   console.log('Niseko document loaded; waiting for scene initialization.');
   await page.waitForFunction(() => window.__ski && !document.getElementById('start').hidden, null, { timeout: 240000 });
   await page.locator('#start').click();

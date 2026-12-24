@@ -6,7 +6,7 @@ import { ridingResistance } from '../src/riding-speed.js';
 
 // Execute the game's actual step/landing functions on a repeatable groomed plane.
 // Only terrain, input, rendering effects, and obstacle contacts are substituted.
-const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const html = await readFile(new URL('../ride.html', import.meta.url), 'utf8');
 const physics = html.slice(html.indexOf('function step(dt) {'), html.indexOf('// ---------- Camera ----------'));
 if (!physics.startsWith('function step(dt) {')) throw new Error('Cannot locate player physics');
 

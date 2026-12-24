@@ -90,7 +90,7 @@ function housesEnd(pts, e, name = '') {
   return insidePolygon(e.x, e.z, pts) || (e.kind === 'gondola' && STATION.test(name) && !/ticket|券/i.test(name) && edgeDistance(e.x, e.z, pts) < 8);
 }
 // The working area each terminal model needs clear, in its frame: s from the end toward the line, u across.
-// Sizes match the terminal models in index.html and src/lift-exits.js.
+// Sizes match the terminal models in ride.html and src/lift-exits.js.
 const WORK = { gondola: [-6, 24, 9], chair: [-3, 5.5, 5], surface: [-2.5, 2.5, 6.5] };
 function overlapsWork(pts, e) {
   const [s0, s1, uh] = WORK[e.kind], at = (s, u) => ({ x: e.x + e.dx * s - e.dz * u, z: e.z + e.dz * s + e.dx * u });

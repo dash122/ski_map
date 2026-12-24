@@ -60,6 +60,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node tools/build_facts.mjs   # the planner's per-resort numbers follow the map data
           git add tools/data public/data
           if ! git diff --cached --quiet; then
             git commit -m "Update OSM ski and land data"

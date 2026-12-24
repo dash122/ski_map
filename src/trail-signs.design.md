@@ -1,7 +1,7 @@
 # Trail wayfinding extension
 
 ## Overview
-This documents the implemented extension in `trail-signs.js` and the trail controls in `index.html`. Keep the existing Three.js scene, map, and HUD conventions.
+This documents the implemented extension in `trail-signs.js` and the trail controls in `ride.html`. Keep the existing Three.js scene, map, and HUD conventions.
 Signs are virtual guidance generated from mapped runs, not surveyed resort signs, operational gates, trail status, or verified safety information. Keep that caveat visible in the map trail list.
 
 ## Colors

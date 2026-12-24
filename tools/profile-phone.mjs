@@ -14,7 +14,7 @@ try {
     await ctx.addInitScript(l => { try { localStorage.setItem('graphics', l); } catch {} }, level);
     const page = await ctx.newPage();
     page.on('pageerror', e => console.error(e.message));
-    await page.goto(`${base}?resort=${resort}`);
+    await page.goto(`${base}ride.html?resort=${resort}`);
     await page.waitForFunction(() => window.__ski && !document.getElementById('start').hidden, null, { timeout: 300000 });
     await page.locator('#start').click();
     await page.waitForFunction(() => window.__ski.renderer.info.render.frame > 10, null, { timeout: 120000 });
