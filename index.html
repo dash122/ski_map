@@ -1222,7 +1222,7 @@ const CONIFERS = {
   spruce: { h: 13, len: 1.8, taper: 1.0, droop: -0.38, tiers: 12, trunk: 0x5b4a40, needles: [0x1d3124, 0x25372a, 0x2c4031] },
 };
 const treeMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-const { createConifer, coniferMaterial, broadleafAtlas, foliageTexture, unflipNormals, ALPHA_CUTOFF } = await import('./src/tree-textures.js');
+const { createConifer, coniferMaterial, broadleafAtlas, foliageTexture, unflipNormals, FOLIAGE } = await import('./src/tree-textures.js');
 const conifer = createConifer(CONIFERS[FLORA.conifers] || CONIFERS.sakhalin, GFX.level === 'low' ? 256 : 512);
 const firGeo = conifer.near, firFarGeo = conifer.far;
 const firMat = coniferMaterial(conifer.image, Math.min(4, GFX.anisotropy));
@@ -1275,7 +1275,7 @@ const cardGeo = (() => {
   g.setIndex(idx);
   return g;
 })();
-const cardMat = new THREE.MeshLambertMaterial({ map: foliageTexture(broadleafAtlas(['low', 'medium'].includes(GFX.level) ? 256 : 512), 4, 1, 0.85), alphaTest: ALPHA_CUTOFF, side: THREE.DoubleSide, alphaToCoverage: true });
+const cardMat = new THREE.MeshLambertMaterial({ map: foliageTexture(broadleafAtlas(['low', 'medium'].includes(GFX.level) ? 256 : 512), 4, 1, 0.85), ...FOLIAGE });
 cardMat.onBeforeCompile = sh => {
   sh.vertexShader = 'attribute float aVar;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.x = (vMapUv.x + aVar) / 4.0;');
   sh.fragmentShader = unflipNormals(sh);

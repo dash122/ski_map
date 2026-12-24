@@ -76,6 +76,11 @@ export function foliageTexture(base, columns, anisotropy = 1, keep = 1) {
 // for solid double-sided surfaces, turned half of every tree black.
 export const unflipNormals = shader => shader.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
 
+// Alpha here only sets which antialiasing samples a leaf covers. Written to the canvas it would let the dark page
+// behind show through as black specks, so the canvas keeps its own alpha.
+export const FOLIAGE = { alphaTest: ALPHA_CUTOFF, side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending,
+  blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+
 // ---------- Bare winter broadleaves ----------
 // One column each: Erman's birch, Japanese white birch, larch, beech.
 export function broadleafAtlas(tileWidth = 256) {
@@ -236,7 +241,7 @@ export function createConifer(sp, size = 512) {
   return { image: img, near: toGeometry(near), far: toGeometry(far) };
 }
 export function coniferMaterial(image, anisotropy) {
-  const mat = new THREE.MeshLambertMaterial({ map: foliageTexture(image, 4, anisotropy), alphaTest: ALPHA_CUTOFF, side: THREE.DoubleSide, alphaToCoverage: true });
+  const mat = new THREE.MeshLambertMaterial({ map: foliageTexture(image, 4, anisotropy), ...FOLIAGE });
   mat.onBeforeCompile = sh => {
     sh.fragmentShader = unflipNormals(sh).replace('#include <map_fragment>', `#include <map_fragment>
       if (!gl_FrontFacing && vMapUv.x > 0.5) diffuseColor.rgb *= ${UNDERSIDE};   // the shaded underside of a bough`);
