@@ -1,0 +1,116 @@
+/* Interface polish, loaded after the page's base styles so it can refine them. Mobile first. */
+
+/* ---------- Home: one-tap continue, and kit + graphics folded into one line once chosen ---------- */
+#home .continue { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; align-items: center; width: 100%; margin: 20px 0 0; padding: 14px 18px; text-align: left; letter-spacing: 0.04em; text-transform: none; color: var(--ink); border-radius: 6px; box-shadow: 0 8px 24px rgba(255,106,61,0.25); }
+#home .continue small { grid-column: 1; font-family: var(--display); font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.75; }
+#home .continue b { grid-column: 1; font-family: var(--body); font-size: 26px; line-height: 1.15; }
+#home .continue span { grid-column: 1; font-size: 13px; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.75; }
+#home .continue i { grid-column: 2; grid-row: 1 / span 3; font-style: normal; font-size: 40px; line-height: 1; }
+#home .continue:active { transform: scale(0.985); }
+#home .setup { margin-top: 18px; border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; background: rgba(255,255,255,0.03); padding: 0 12px 12px; }
+#home .setup:not([open]) { padding-bottom: 0; }
+#home .setup summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-height: 48px; align-content: center; cursor: pointer; list-style: none; }
+#home .setup summary::-webkit-details-marker { display: none; }
+#home .setup summary::after { content: "更改"; margin-left: auto; font-size: 13px; color: var(--signal); font-weight: 600; }
+#home .setup[open] summary::after { content: "收起"; }
+#home .setup-title { font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: 0.12em; }
+#home .setup-title small { color: var(--mist); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; font-size: 11px; margin-left: 4px; }
+#home .setup-sum { font-size: 13px; color: var(--mist); display: inline-flex; align-items: center; }
+#home .setup[open] .setup-sum { display: none; }
+#home .setup .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; border: 1px solid rgba(255,255,255,0.5); }
+#home .setup h2:first-of-type { margin-top: 6px; }
+#home .setup + h2 { margin-top: 26px; }
+#home .kit, #home .stance button { min-height: 44px; }
+
+/* ---------- HUD ---------- */
+/* Lift and run names read over bright snow and sky alike. */
+#toast { padding: 6px 16px 8px; border-radius: 6px; background: rgba(13,27,42,0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+#toast:empty { display: none; }
+/* Desktop controls panel folds to a button (H). Hidden on touch, where on-screen buttons replace keys. */
+#keysToggle { display: none; pointer-events: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); font-size: 13px; padding: 7px 12px; }
+#keysToggle kbd { margin-right: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  #keysToggle { display: block; }
+  #keys { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }
+  #keys.folded { display: none; }
+}
+/* Touch: bigger, clearer thumb targets, and a pressed state you can feel. */
+@media (pointer: coarse) {
+  #touch button { transition: transform 0.08s, background-color 0.08s; }
+  #touch button:active { transform: scale(0.94); background-color: rgba(255,255,255,0.22); }
+  #touch #tJ:active { background-color: #ff8a63; }
+  #pad span { opacity: 0.85; font-size: 11px; }
+  #mini .mz button { width: 30px; height: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { #touch button { transition: none; } }
+
+/* ---------- Pause ---------- */
+#pause .card { max-height: calc(100dvh - 32px); overflow-y: auto; box-sizing: border-box; }
+#pauseSound { margin-top: 8px; }
+#pause .stance button { font: inherit; font-size: 14px; color: var(--snow); cursor: pointer; }
+.pause-help { margin-top: 16px; border-top: 1px solid rgba(255,255,255,0.14); padding-top: 10px; }
+.pause-help summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.14em; min-height: 32px; align-content: center; }
+.pause-help summary span { color: var(--mist); text-transform: uppercase; font-weight: 600; letter-spacing: 0.3em; font-size: 11px; margin-left: 6px; }
+.pause-help dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 8px 0 0; font-size: 13px; }
+.pause-help dt { text-align: right; }
+.pause-help dd { margin: 0; color: var(--mist); }
+.pause-help dl.desk-only { display: none; }
+@media (hover: hover) and (pointer: fine) { .pause-help dl.touch-only { display: none; } .pause-help dl.desk-only { display: grid; } }
+
+/* ---------- Trail map ---------- */
+#map .content { width: 100%; height: 100%; }
+#mapSearch { width: 100%; box-sizing: border-box; min-height: 40px; padding: 8px 12px; font: 14px var(--body); color: var(--snow); background: var(--panel); border: 1px solid rgba(255,255,255,0.22); border-radius: 4px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+#mapSearch::placeholder { color: var(--mist); }
+#mapSearch:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+#map .search-empty { margin: 0; padding: 8px 10px; font-size: 13px; color: var(--mist); background: var(--panel); border-radius: 4px; }
+#map .lift-list-items button { display: flex; align-items: center; gap: 8px; }
+#map .lift-list-items button[hidden] { display: none; }
+#map .lift-list-items .dot { flex: none; margin: 0; width: 10px; height: 10px; }
+#map .lift-list-items .dot.chair { background: #1b1f24; }
+#map .lift-list-items .dot.gondola { background: #b8321f; border-radius: 2px; }
+#map .lift-list-items .dot.mixed { background: #9b4b1b; }
+#map .zoom-actions #mapMe { font-size: 20px; }
+#map .label { transition: visibility 0s; }
+#map .cap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+#map .legend { display: inline-flex; align-items: center; gap: 4px; }
+#map .lg { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font: 700 10px/1 var(--body); font-style: normal; color: #fff; border: 1.5px solid #fff; background: #1b1f24; box-shadow: 0 0 0 1px rgba(0,0,0,0.25); }
+#map .lg.gondola { background: #b8321f; }
+#map .lg.start { background: #123966; border-radius: 3px; }
+
+/* Touch: the map fills the screen; destinations sit in a sheet over it instead of beside or below it. */
+@media (pointer: coarse) {
+  #map .wrap { display: block; width: 100%; height: 100dvh; padding: 0; }
+  #map .viewport { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; margin: 0; border-radius: 0; background: #2b3642; }
+  #map .close { top: calc(10px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); min-width: 64px; min-height: 44px; z-index: 6; }
+  #map .zoom { top: calc(64px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); z-index: 6; }
+  #map .zoom button { width: 48px; height: 48px; }
+  #map .cap { position: absolute; z-index: 5; left: max(10px, env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); right: auto; bottom: auto; margin: 0; max-width: calc(100% - 110px); padding: 5px 8px; color: var(--snow); background: var(--panel); border-radius: 4px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #map .cap .hint { display: none; }
+  #map .destination-lists { position: absolute; z-index: 5; display: grid; gap: 6px; align-content: start; margin: 0; min-height: 0; flex: none; }
+  #map .lift-list { background: var(--ink); }
+  #mapSearch { font-size: 16px; min-height: 44px; background: var(--ink); }   /* 16px keeps iOS from zooming the page on focus */
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #map .wrap { display: block; padding-top: 0; }
+  #map .destination-lists { left: 0; right: 0; bottom: 0; top: auto; width: auto; padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: rgba(13,27,42,0.94); border-radius: 14px 14px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,0.35); max-height: 66dvh; display: flex; flex-direction: column; }
+  #map .destination-lists::before { content: ""; align-self: center; width: 36px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.3); margin: -2px 0 2px; flex: none; }
+  #map .destination-lists .lift-list { flex: none; }
+  #map .destination-lists .lift-list[open] { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #map .lift-list-items { max-height: calc(66dvh - 200px); }
+  #map .scale-bar { top: auto; right: auto; left: max(10px, env(safe-area-inset-left, 0px)); bottom: calc(196px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  #map .wrap { display: block; padding-right: 0; }
+  #map .viewport { height: 100%; width: 100%; margin-left: 0; }
+  #map .cap { left: calc(max(10px, env(safe-area-inset-left, 0px)) + 270px); }
+  #map .destination-lists { left: max(10px, env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: 260px; margin: 0; display: flex; flex-direction: column; }
+  #map .destination-lists .lift-list[open] { min-height: 0; display: flex; flex-direction: column; }
+  #map .lift-list-items { max-height: calc(100dvh - 170px); }
+  #map .scale-bar { left: auto; right: calc(max(10px, env(safe-area-inset-right, 0px)) + 60px); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* You-are-here: a pulsing ring so the dot stands out among the lift markers. */
+#map .me { z-index: 3; box-shadow: 0 0 0 3px rgba(255,106,61,0.35), 0 2px 6px rgba(0,0,0,0.5); }
+#map .me::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid var(--signal); animation: me-pulse 1.8s ease-out infinite; }
+@keyframes me-pulse { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #map .me::after { animation: none; opacity: 0.6; } }

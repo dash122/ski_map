@@ -16,12 +16,13 @@ Every drop-in starts at rest. Press W (or the touch tuck button), steer, or jump
 | Space | Ollie |
 | F | Take off / put on board; W/S walk forward/back, A/D turn |
 | E | Ride the lift you're standing at |
-| M | Trail map; click anywhere to drop in there |
+| M | Trail map; click anywhere to drop in there, or search runs and lifts by name |
 | C | Cycle cameras (chase, low, helmet, drone) |
 | R | Back to your last drop point |
 | 1–5 | Top of each resort's highest lift, then the summit |
 | Esc / P | Pause: resume, restart, or back to the home screen to pick another resort |
 | G | Swap regular / goofy stance |
+| H | Show / hide the controls panel (it folds itself after a minute) |
 
 On touch screens, on-screen buttons replace the keys. Tap the walking button to carry the board and walk uphill or downhill. W/S move forward/back and A/D turn. The camera faces the direction of travel, including when walking backward. Drag the scene to change heading. On touch screens, use the forward/back buttons and the pad to turn. Switch modes on the ground; boarding a lift or dropping in puts the board back on.
 
