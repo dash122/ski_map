@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { setHaze } from './atmosphere.js';
 
 export const WEATHER = {
   clear: { label: '晴朗', cloud: 0, fog: 0.000035, sun: 1, count: 0, wind: 0, gust: 0, fallSpeed: 1.5 },
@@ -8,10 +9,11 @@ export const WEATHER = {
   snow: { label: '降雪', cloud: 0.9, fog: 0.000065, sun: 0.28, count: 0.85, wind: 2, gust: 1.5, fallSpeed: 2.5 },
   storm: { label: '暴風雪', cloud: 1, fog: 0.009, sun: 0.035, count: 1, wind: 15, gust: 6, fallSpeed: 6 },
 };
+// `glow` is the light haze and sky take on towards the sun; `deck` and `under` colour an overcast sky, light and dark parts.
 const TIMES = {
-  day: { label: '白天', top: 0x2866b7, fog: 0xc9ddea, sun: 0xfff1dc, intensity: 2.9, ambient: 0.95, exposure: 1, y: 0.55 },
-  sunset: { label: '黃昏', top: 0x414e85, fog: 0xefbca2, sun: 0xffb56d, intensity: 1.8, ambient: 0.65, exposure: 0.95, y: 0.13 },
-  night: { label: '夜晚', top: 0x030817, fog: 0x182a44, sun: 0x9abfff, intensity: 0.35, ambient: 0.22, exposure: 0.85, y: 0.65 },
+  day: { label: '白天', top: 0x3f7cc4, fog: 0xcfe0ee, sun: 0xfff0da, intensity: 3.2, ambient: 1.4, exposure: 1, y: 0.55, glow: 0xfff0d8, glowStrength: 0.2, deck: 0xd3dae0, under: 0xb4bec8 },
+  sunset: { label: '黃昏', top: 0x55699f, fog: 0xe6bfae, sun: 0xffb070, intensity: 2.6, ambient: 1, exposure: 1, y: 0.13, glow: 0xffa050, glowStrength: 0.38, deck: 0xb5a7ab, under: 0x858395 },
+  night: { label: '夜晚', top: 0x070d1d, fog: 0x1c2c44, sun: 0x9abfff, intensity: 0.4, ambient: 0.24, exposure: 1, y: 0.65, glow: 0x9abfff, glowStrength: 0.03, deck: 0x1d2737, under: 0x121a28 },
 };
 
 export function createWeather({ scene, renderer, sky, ambient, sun, sunDirection, snow, snowGeo, snowCount, mappedLighting, buildingLighting, liftLighting }) {
@@ -22,8 +24,8 @@ export function createWeather({ scene, renderer, sky, ambient, sun, sunDirection
     if (!TIMES[time] || !WEATHER[kind]) return false;
     const t = TIMES[time], w = WEATHER[kind], isNight = time === 'night';
     Object.assign(state, { time, weather: kind, wind: w.wind, gust: w.gust, fallSpeed: w.fallSpeed });
-    const fog = new THREE.Color(t.fog);
-    const top = new THREE.Color(t.top).lerp(new THREE.Color(isNight ? 0x101a2a : 0x889ba9), w.cloud);
+    const fog = new THREE.Color(t.fog).lerp(new THREE.Color(t.deck), w.cloud);
+    const top = new THREE.Color(t.top).lerp(new THREE.Color(t.under), w.cloud);
     scene.fog.color.copy(fog); scene.fog.density = w.fog;
     sky.material.uniforms.top.value.copy(top);
     sky.material.uniforms.horizon.value.copy(fog);
@@ -32,11 +34,14 @@ export function createWeather({ scene, renderer, sky, ambient, sun, sunDirection
     sky.material.uniforms.disc.value = isNight ? 0 : 1 - w.cloud;
     sunDirection.set(-0.45, t.y, 0.78).normalize();
     sky.material.uniforms.sunDir.value.copy(sunDirection);
+    // Fair-weather haze pools in the valleys; falling snow fills the air evenly.
+    setHaze({ sun: sunDirection, glow: t.glow, strength: t.glowStrength * (1 - w.cloud), falloff: (1 - w.cloud) / 1400 });
     sun.color.set(t.sun); sun.intensity = t.intensity * (isNight ? Math.max(0.4, w.sun) : w.sun);
     sun.castShadow = !isNight && w.cloud < 0.5;
-    ambient.color.set(isNight ? 0x8eaad5 : 0xcfe3ff);
+    // Clear sky fills shadows with blue; cloud spreads the sun's light evenly and turns it neutral.
+    ambient.color.set(isNight ? 0x8eaad5 : 0xbdd4f8).lerp(new THREE.Color(isNight ? 0x8eaad5 : 0xe6eef8), w.cloud);
     ambient.groundColor.set(isNight ? 0x34435e : 0xdfe6ee);
-    ambient.intensity = t.ambient * (1 - w.cloud * 0.15);
+    ambient.intensity = t.ambient * (1 + w.cloud * (isNight ? 0 : 0.75));
     renderer.toneMappingExposure = t.exposure;
     snow.visible = w.count > 0;
     snowGeo.setDrawRange(0, Math.floor(snowCount * w.count));
