@@ -2,10 +2,10 @@
   "name": "Slop Niseko",
   "short_name": "Slop Niseko",
   "start_url": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "any",
-  "background_color": "#0d1b2a",
-  "theme_color": "#0d1b2a",
+  "background_color": "#f2f4f7",
+  "theme_color": "#f2f4f7",
   "icons": [
     {
       "src": "icons/icon-192.png",

@@ -4,5 +4,5 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: './',                    // works from any subpath, e.g. GitHub Pages at /ski_map/
   server: { port: 5173 },
-  build: { target: 'esnext' },   // the page uses top-level await
+  build: { target: 'esnext', rollupOptions: { input: ['index.html', 'ride.html'] } },   // the page uses top-level await
 });

@@ -2,7 +2,7 @@ import { insidePolygon, edgeDistance } from './base-landmarks.js';
 
 // Where a rider stands after a lift: off the unload area, clear of the terminal, huts, buildings and trees, on gentle
 // snow with a clear descending run-out ahead (on the piste when there is one). And where they wait at a lift base:
-// at the queue maze entrance, facing the gates. Terminal sizes match the models in index.html.
+// at the queue maze entrance, facing the gates. Terminal sizes match the models in ride.html.
 const RING = [10, 13, 16, 19, 22, 26, 30, 35, 40, 46, 52];
 const HEADINGS = 24, AHEAD = [4, 8, 12, 18, 24, 30];
 const deg = ny => Math.acos(Math.min(1, ny)) * 180 / Math.PI;

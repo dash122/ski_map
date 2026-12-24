@@ -4,7 +4,7 @@ import { insidePolygon, signMesh } from './base-landmarks.js';
 
 // Buildings that house a gondola terminal: the OSM footprint gets its own model, with a portal where the
 // cable comes through the wall and doors on the side away from the line. You can't explore inside, but walking
-// in through the doors boards the gondola and arriving walks you out through them (see index.html).
+// in through the doors boards the gondola and arriving walks you out through them (see ride.html).
 // The façades are illustrative; floor counts and uses follow the resort's floor guide.
 export const HOUSED_STATIONS = [
   // Gondola top station on the ground floor (ticket gates, lockers, ski school desk); Palpal food court above.

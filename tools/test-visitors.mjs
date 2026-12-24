@@ -78,7 +78,7 @@ if (process.env.VISITOR_BROWSER_TEST) {
       } catch { await request.fulfill({ status: 404, body: '' }); }
     });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
-    await page.goto(process.env.TEST_URL || 'http://visitors.test/');
+    await page.goto(process.env.TEST_URL || 'http://visitors.test/ride.html?resort=niseko');
     await page.waitForFunction(() => window.__visitors, null, { timeout: 180000 });
     await page.waitForFunction(() => window.__ski.AV.ready, null, { timeout: 60000 });
     const result = await page.evaluate(() => {

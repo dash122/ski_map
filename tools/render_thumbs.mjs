@@ -21,7 +21,7 @@ const base = process.env.URL || 'http://localhost:4173/';
 const browser = await chromium.launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(VIEWS)) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
-  await page.goto(`${base}?resort=${id}`);
+  await page.goto(`${base}ride.html?resort=${id}`);
   await page.waitForFunction(() => window.__ski && !document.getElementById('start')?.hidden, null, { timeout: 300000, polling: 1000 });
   const url = await page.evaluate(async ({ from, at, cam = [9, 6] }) => {
     const k = window.__ski, a = k.toWorld(...from), b = k.toWorld(at[0], at[1]);

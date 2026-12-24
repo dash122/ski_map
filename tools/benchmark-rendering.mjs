@@ -12,7 +12,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', e => { errors.push(e.message); console.error(e.message); });
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?resort=niseko`);
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/ride.html?resort=niseko`);
   console.log('Loading benchmark scene');
   await page.waitForFunction(() => window.__ski, null, { timeout: 240000 });
   const result = await page.evaluate(async () => {

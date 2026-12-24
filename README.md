@@ -1,5 +1,19 @@
 # Slop Niseko
 
+Plan a snowboarding trip, explore each mountain in 3D, then ride it in the browser.
+
+## Trip planner
+
+`index.html` is the planner (`src/planner.js`); the simulator lives at `ride.html`. Old `/?resort=` links redirect to it.
+
+- **Choose** (`#/`): set dates and group level; resorts are ordered by run mix, flats, drag lifts and typical snow. The rules are in `src/plan-logic.js`.
+- **Compare** (`#/compare`): two or three resorts side by side.
+- **Resort** (`#/r/<id>`): an interactive 3D mountain (`src/mountain-view.js`) with runs by grade, flat sections, lifts, slope shading, elevation profiles and a fly-along. "從這裡試滑" opens the simulator at that run through `ride.html?resort=<id>&drop=lon,lat,bearing`. Tap or click a run or lift on the mountain for its overview box. The scenery (`src/mountain-scenery.js`) places woods, water, roads and buildings from OpenStreetMap; individual trees, building looks, lift towers and carriers are illustrative, and heights are stretched 1.7×.
+
+Run lengths, slopes and flats are estimates from the elevation grid and OpenStreetMap (`src/mountain-facts.js`), baked into `public/data/facts.json` by `node tools/build_facts.mjs`; `npm run build` and `npm test` rerun it first. `SCOPE` in that file separates a resort from neighbours that share its map box. `public/data/snow-history.json` holds ten winters of modelled weekly snowfall and rain, refreshed with `node tools/build_snow_history.mjs`. The live 16-day forecast comes from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0; the free service is for non-commercial use). Checks: `node tools/test-planner.mjs`.
+
+## Simulator
+
 Snowboard the real terrain of Mt. Niseko Annupuri, Hokkaido, in the browser with [three.js](https://threejs.org/). Inspired by mrdoob's [Slop New York](https://github.com/mrdoob/slop-newyork).
 
 Start at the top of the highest lift, carve down Grand Hirafu, Hanazono, Niseko Village or Annupuri through birch and fir woods, and ride the real chairlifts and gondolas back up at their real speeds.
@@ -28,7 +42,7 @@ On touch screens, on-screen buttons replace the keys. Tap the walking button to 
 
 ## Resorts
 
-Pick the mountain and your kit on the home screen, or deep-link past it with `?resort=niseko`, `rusutsu`, `teine`, `appi`, `gala`, `cypress` or `chaserrugg`. A loading bar names each step (terrain, lifts, villages…) while the resort builds. Card thumbnails in `public/thumbs/` are bluebird-daylight screenshots of the game framing each resort's signature view, rendered by `tools/render_thumbs.mjs` (Niseko overlooks Mt. Yotei, Appi faces Mt. Iwate, Gala looks down its steep upper slopes toward the Shinkansen station):
+Pick the mountain and your kit on the home screen, or deep-link past it with `ride.html?resort=niseko`, `rusutsu`, `teine`, `appi`, `gala`, `cypress` or `chaserrugg`. A loading bar names each step (terrain, lifts, villages…) while the resort builds. Card thumbnails in `public/thumbs/` are bluebird-daylight screenshots of the game framing each resort's signature view, rendered by `tools/render_thumbs.mjs` (Niseko overlooks Mt. Yotei, Appi faces Mt. Iwate, Gala looks down its steep upper slopes toward the Shinkansen station):
 
 - **Niseko United** (default): Mt. Niseko Annupuri, Hokkaido. Data in `public/data/`.
 - **DynaLand** (`?resort=dynaland`): Mt. Dainichigatake, Gifu, including the connected Takasu Snow Park slopes. Data in `public/data/dynaland/`.

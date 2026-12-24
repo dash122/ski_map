@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as THREE from 'three';
-const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = fs.readFileSync(new URL('../ride.html', import.meta.url), 'utf8');
 const S = { p: new THREE.Vector3(), v: new THREE.Vector3(), f: new THREE.Vector3(1, 0, 0), n: new THREE.Vector3(0, 1, 0), crash: 0, walkPhase: 0, walkBlend: 0, walking: true, steer: 0, lean: 0 };
 const camera = new THREE.PerspectiveCamera(62, 1.6, 0.1, 10000);
 // Rebuild the shipped GLB's exact bone hierarchy and rest transforms, without loading textures.
